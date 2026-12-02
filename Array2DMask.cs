@@ -81,8 +81,12 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="x">The x position.</param>
 		/// <param name="y">The y position.</param>
 		public T this[int x, int y] {
-			get => this[x * Height + y];
-			set => this[x * Height + y] = value;
+			get {
+				return this[x * Height + y];
+			}
+			set {
+				this[x * Height + y] = value;
+			}
 		}
 
 
@@ -110,8 +114,9 @@ namespace TALOREAL_NETCORE_API {
 		/// Wraps a 1D array as a mask, given its intended Width and Height.
 		/// </summary>
 		/// <param name="details">The 1D array, Width, and Height to build the mask from.</param>
-		public static implicit operator Array2DMask<T>((T[] array, int width, int height) details) =>
-			new(details.array, details.width, details.height);
+		public static implicit operator Array2DMask<T>((T[] array, int width, int height) details) {
+			return new Array2DMask<T>(details.array, details.width, details.height);
+		}
 
 		/// <summary>
 		/// Flattens a 2D array into a new mask, one element at a time in the same order the array

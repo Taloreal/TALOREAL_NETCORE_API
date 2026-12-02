@@ -21,12 +21,12 @@ namespace TALOREAL_NETCORE_API {
 		/// <summary>
 		/// A string key/value database.
 		/// </summary>
-		private static readonly SerializableDictionary<string, string> Database = [];
+		private static readonly SerializableDictionary<string, string> Database = new();
 
 		/// <summary>
 		/// Events that occur when a value in Database changes.
 		/// </summary>
-		private readonly static Dictionary<string, Listener?> OnChanged = [];
+		private readonly static Dictionary<string, Listener?> OnChanged = new();
 
 		/// <summary>
 		/// Represents a conversion from a string to some other type.
@@ -35,7 +35,6 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="worked">A value indicating success/failure.</param>
 		/// <returns>The converted object.</returns>
 		private delegate object? Parser(string str, out bool worked);
-
 
 		/// <summary>
 		/// A collection of conversion definitions.
@@ -70,7 +69,6 @@ namespace TALOREAL_NETCORE_API {
 			{ typeof(DateTime), (string s, out bool p) =>
 				{ p = DateTime.TryParse(s, out DateTime val); return val; } },
 		};
-
 
 		/// <summary>
 		/// Will the database save for each change?
@@ -168,12 +166,12 @@ namespace TALOREAL_NETCORE_API {
 		/// </summary>
 		/// <param name="keyname">The keyname to check.</param>
 		/// <param name="type">The desired value type.</param>
-		/// <param name="KEY">The needed StringTypeKey string needed for the database.</param>
+		/// <param name="databaseKey">The needed StringTypeKey string needed for the database.</param>
 		/// <returns>A value determining if the key/type is in the database.</returns>
-		private static bool IsGoodKey(string keyname, Type type, out string KEY) {
-			KEY = StringTypeKey.GetSettingsKeyCode(keyname, type);
+		private static bool IsGoodKey(string keyname, Type type, out string databaseKey) {
+			databaseKey = StringTypeKey.GetSettingsKeyCode(keyname, type);
 			return Converter.ContainsKey(type) == true
-				&& Database.ContainsKey(KEY) == true;
+				&& Database.ContainsKey(databaseKey) == true;
 		}
 
 		/// <summary>
@@ -185,9 +183,9 @@ namespace TALOREAL_NETCORE_API {
 		/// <returns>A value determining if something was fetched from the database.</returns>
 		public static bool GetValue<T>(string key, out T? result) {
 			result = default;
-			if (IsGoodKey(key, typeof(T), out string KEY) == true) {
+			if (IsGoodKey(key, typeof(T), out string databaseKey) == true) {
 				try {
-					result = (T?)Converter[typeof(T)](Database[KEY], out bool worked);
+					result = (T?)Converter[typeof(T)](Database[databaseKey], out bool worked);
 					return worked;
 				}
 				catch { }
@@ -207,20 +205,20 @@ namespace TALOREAL_NETCORE_API {
 			bool nullptr = key == null || key == "";
 			bool noConvert = Converter.ContainsKey(typeof(T)) == false;
 			if (nullptr == false && noConvert == false) {
-				string STKey = StringTypeKey.GetSettingsKeyCode(key!, typeof(T));
+				string stKey = StringTypeKey.GetSettingsKeyCode(key!, typeof(T));
 				if (onChange != null) {
 					ListenTo<T>(key!, onChange);
 				}
 
 				bool inDatabase = GetValue<T>(key!, out T? old);
 				RemoveOld<T>(key!);
-				Database.Add(STKey, obj == null ? "" : (obj!.ToString()
+				Database.Add(stKey, obj == null ? "" : (obj!.ToString()
 					?? throw new NullReferenceException("ERROR: Null string representation.")));
 
 				if (Autosave == true) {
 					SaveSettings();
 				}
-				if (inDatabase == true && OnChanged.TryGetValue(STKey, out Listener? ev) == true) {
+				if (inDatabase == true && OnChanged.TryGetValue(stKey, out Listener? ev) == true) {
 					Listener toCall = ev ??
 						throw new NullReferenceException("ERROR: Null listener reference.");
 					toCall(key!, typeof(T), old, obj);
@@ -244,8 +242,8 @@ namespace TALOREAL_NETCORE_API {
 			bool nullptr = key == null || key == "";
 			bool noConvert = Converter.ContainsKey(typeof(T)) == false;
 			if (nullptr == false && noConvert == false) {
-				string STKey = StringTypeKey.GetSettingsKeyCode(key!, typeof(List<T>));
-				if (Database.TryGetValue(STKey, out string? encoded) == true) {
+				string stKey = StringTypeKey.GetSettingsKeyCode(key!, typeof(List<T>));
+				if (Database.TryGetValue(stKey, out string? encoded) == true) {
 					worked = TryDecodeList(encoded, out List<string> parts);
 					Parser parse = Converter[typeof(T)];
 					int index = 0;
@@ -279,19 +277,19 @@ namespace TALOREAL_NETCORE_API {
 			bool nullptr = key == null || key == "";
 			bool noConvert = Converter.ContainsKey(typeof(T)) == false;
 			if (nullptr == false && noConvert == false && values != null) {
-				string STKey = StringTypeKey.GetSettingsKeyCode(key!, typeof(List<T>));
+				string stKey = StringTypeKey.GetSettingsKeyCode(key!, typeof(List<T>));
 				if (onChange != null) {
 					ListenTo<List<T>>(key!, onChange);
 				}
 
 				GetList<T>(key!, out List<T> old);   // empty when this is the first write
-				Database.Remove(STKey);
-				Database.Add(STKey, EncodeList(values));
+				Database.Remove(stKey);
+				Database.Add(stKey, EncodeList(values));
 
 				if (Autosave == true) {
 					SaveSettings();
 				}
-				if (OnChanged.TryGetValue(STKey, out Listener? ev) == true) {
+				if (OnChanged.TryGetValue(stKey, out Listener? ev) == true) {
 					Listener toCall = ev ??
 						throw new NullReferenceException("ERROR: Null listener reference.");
 					toCall(key!, typeof(List<T>), old, values);
@@ -375,9 +373,9 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="key">The key of the value to be monitored.</param>
 		/// <param name="onChange">The method to call when change happens.</param>
 		public static void ListenTo<T>(string key, Listener onChange) {
-			string STKey = StringTypeKey.GetSettingsKeyCode(key, typeof(T));
-			if (OnChanged.TryAdd(STKey, onChange) == false) {
-				OnChanged[STKey] += onChange;
+			string stKey = StringTypeKey.GetSettingsKeyCode(key, typeof(T));
+			if (OnChanged.TryAdd(stKey, onChange) == false) {
+				OnChanged[stKey] += onChange;
 			}
 		}
 
@@ -388,11 +386,11 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="key">The key to stop listening to.</param>
 		/// <param name="onChange">The method to unsubscribe.</param>
 		public static void Mute<T>(string key, Listener onChange) {
-			string STKey = StringTypeKey.GetSettingsKeyCode(key, typeof(T));
-			if (OnChanged.ContainsKey(STKey) == true) {
-				OnChanged[STKey] -= onChange;
-				if (OnChanged[STKey] == null) {
-					OnChanged.Remove(STKey);
+			string stKey = StringTypeKey.GetSettingsKeyCode(key, typeof(T));
+			if (OnChanged.ContainsKey(stKey) == true) {
+				OnChanged[stKey] -= onChange;
+				if (OnChanged[stKey] == null) {
+					OnChanged.Remove(stKey);
 				}
 			}
 		}
@@ -403,8 +401,8 @@ namespace TALOREAL_NETCORE_API {
 		/// <typeparam name="T">The type of value to be removed.</typeparam>
 		/// <param name="key">The key to be removed from the database.</param>
 		private static void RemoveOld<T>(string key) {
-			bool goodkey = IsGoodKey(key, typeof(T), out key);
-			if (goodkey == true && Database.ContainsKey(key) == true) {
+			bool goodKey = IsGoodKey(key, typeof(T), out key);
+			if (goodKey == true && Database.ContainsKey(key) == true) {
 				Database.Remove(key);
 			}
 		}

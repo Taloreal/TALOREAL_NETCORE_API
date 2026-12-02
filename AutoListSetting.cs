@@ -48,17 +48,26 @@ namespace TALOREAL_NETCORE_API {
 			return name;
 		}
 
+		/// <summary>
+		/// Copies the entries out of whatever list shape Settings handed over.
+		/// </summary>
+		/// <param name="entries">A list of T, or null.</param>
+		/// <returns>The entries as a new array; empty when there were none.</returns>
+		private static T[] CopyEntries(object? entries) {
+			T[] copy = new T[0];
+			if (entries is IList<T> list) {
+				copy = new T[list.Count];
+				list.CopyTo(copy, 0);
+			}
+			return copy;
+		}
+
 
 		/// <summary>
 		/// The name of the list in the database.
 		/// Can't be set externally, to prevent pointing at another entry in the database.
 		/// </summary>
 		public string Name { get; protected set; } = "";
-
-		/// <summary>
-		/// Raised after the stored list changes, however the change was made.
-		/// </summary>
-		public event ListChangedHandler<T>? Changed;
 
 		/// <summary>
 		/// A snapshot of the stored list. Reading gives a copy as an array, so changing it
@@ -76,6 +85,12 @@ namespace TALOREAL_NETCORE_API {
 		public int Count {
 			get { return Load().Count; }
 		}
+
+
+		/// <summary>
+		/// Raised after the stored list changes, however the change was made.
+		/// </summary>
+		public event ListChangedHandler<T>? Changed;
 
 
 		/// <summary>
@@ -184,20 +199,6 @@ namespace TALOREAL_NETCORE_API {
 				T[] after = CopyEntries(newValue);
 				handler(this, before, after);
 			}
-		}
-
-		/// <summary>
-		/// Copies the entries out of whatever list shape Settings handed over.
-		/// </summary>
-		/// <param name="entries">A list of T, or null.</param>
-		/// <returns>The entries as a new array; empty when there were none.</returns>
-		private static T[] CopyEntries(object? entries) {
-			T[] copy = new T[0];
-			if (entries is IList<T> list) {
-				copy = new T[list.Count];
-				list.CopyTo(copy, 0);
-			}
-			return copy;
 		}
 
 

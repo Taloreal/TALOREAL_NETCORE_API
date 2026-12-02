@@ -21,42 +21,47 @@ namespace TALOREAL_NETCORE_API.Drawing {
 		/// </summary>
 		/// <param name="pixel">The 4 integers to convert to bytes.</param>
 		/// <returns>The 4 integers as bytes.</returns>
-		public static (byte a, byte r, byte g, byte b) AsBytes(this (int a, int r, int g, int b) pixel) =>
-			((byte)(pixel.a & 0xff), (byte)(pixel.r & 0xff),
+		public static (byte a, byte r, byte g, byte b) AsBytes(this (int a, int r, int g, int b) pixel) {
+			return ((byte)(pixel.a & 0xff), (byte)(pixel.r & 0xff),
 				(byte)(pixel.g & 0xff), (byte)(pixel.b & 0xff));
+		}
 
 		/// <summary>
 		/// Converts a 4 byte tuple to a 4 int tuple.
 		/// </summary>
 		/// <param name="pixel">The 4 bytes to convert to integers.</param>
 		/// <returns>The 4 bytes as integers.</returns>
-		public static (int a, int r, int g, int b) AsInts(this (byte a, byte r, byte g, byte b) pixel) =>
-			(pixel.a, pixel.r, pixel.g, pixel.b);
+		public static (int a, int r, int g, int b) AsInts(this (byte a, byte r, byte g, byte b) pixel) {
+			return (pixel.a, pixel.r, pixel.g, pixel.b);
+		}
 
 		/// <summary>
 		/// Takes a tuple of 4 bytes and combines them int a single 'pixel' color.
 		/// </summary>
 		/// <param name="pixel">The colors as bytes.</param>
 		/// <returns>The resulting color as an uint.</returns>
-		public static uint GetPixelUInt(this (byte a, byte r, byte g, byte b) pixel) =>
-			((uint)pixel.a << 24) + ((uint)pixel.r << 16) + ((uint)pixel.g << 8) + ((uint)pixel.b);
+		public static uint GetPixelUInt(this (byte a, byte r, byte g, byte b) pixel) {
+			return ((uint)pixel.a << 24) + ((uint)pixel.r << 16) + ((uint)pixel.g << 8) + ((uint)pixel.b);
+		}
 
 		/// <summary>
 		/// Takes a tuple of 4 ints and combines them int a single 'pixel' color.
 		/// </summary>
 		/// <param name="pixel">The colors as ints.</param>
 		/// <returns>The resulting color as an uint.</returns>
-		public static uint GetPixelUInt(this (int a, int r, int g, int b) pixel) =>
-			pixel.AsBytes().GetPixelUInt();
+		public static uint GetPixelUInt(this (int a, int r, int g, int b) pixel) {
+			return pixel.AsBytes().GetPixelUInt();
+		}
 
 		/// <summary>
 		/// Gets the individual colors (alpha, red, green and blue) from an uint color.
 		/// </summary>
 		/// <param name="color">The uint containing the colors to extract.</param>
 		/// <returns>The resulting color as a tuple of 4 bytes.</returns>
-		public static (byte a, byte r, byte g, byte b) GetPixelColors(this uint color) =>
-			((byte)(color >> 24), (byte)(color >> 16 & 0xff),
+		public static (byte a, byte r, byte g, byte b) GetPixelColors(this uint color) {
+			return ((byte)(color >> 24), (byte)(color >> 16 & 0xff),
 				(byte)(color >> 8 & 0xff), (byte)(color & 0xff));
+		}
 
 		/// <summary>
 		/// Sets every element of an array to the same value.
@@ -64,8 +69,9 @@ namespace TALOREAL_NETCORE_API.Drawing {
 		/// <typeparam name="T">The type of element in the array.</typeparam>
 		/// <param name="arr">The array to fill.</param>
 		/// <param name="value">The value to put in every element.</param>
-		public static void Fill<T>(this T[] arr, T value) =>
-			arr.For(i => arr[i] = value);
+		public static void Fill<T>(this T[] arr, T value) {
+			arr.For((int i) => arr[i] = value);
+		}
 
 		/// <summary>
 		/// Sets every element of a rectangular array to the same value.
@@ -217,8 +223,9 @@ namespace TALOREAL_NETCORE_API.Drawing {
 		/// <param name="position">The originating position.</param>
 		/// <param name="goal">The distant point.</param>
 		/// <returns>The distance to the distant point.</returns>
-		public static double GetSquaredDistance(this Point position, Point goal) =>
-			((goal.X - position.X) * (goal.X - position.X)) + ((goal.Y - position.Y) * (goal.Y - position.Y));
+		public static double GetSquaredDistance(this Point position, Point goal) {
+			return ((goal.X - position.X) * (goal.X - position.X)) + ((goal.Y - position.Y) * (goal.Y - position.Y));
+		}
 
 		/// <summary>
 		/// Draws a line of uints onto a canvas of uints (2D array).
@@ -256,22 +263,23 @@ namespace TALOREAL_NETCORE_API.Drawing {
 			if (xdif != 0 || ydif != 0) { // not at goal.
 				if (xabs < yabs) { // bigger rise than run
 					canvas.DrawVerticalLine(start, end, clr);
-					return;
 				}
-				// xdif can't be 0 in this context now because
-				// if it were we'd be at the goal or on a vertical line.
-				// therefore no divide by 0 potential.
-				int xintegral = xdif / xabs; // will be -1 or +1, which way is x going?
-				// we need to check ydif for 0 because no guarantee from the conditions above.
-				int yintegral = ydif == 0 ? 0 : ydif / yabs; // -1/+1, which way is y going?
-				int decision = 2 * ydif + xdif;
+				if (xabs >= yabs) {
+					// xdif can't be 0 in this context now because
+					// if it were we'd be at the goal or on a vertical line.
+					// therefore no divide by 0 potential.
+					int xintegral = xdif / xabs; // will be -1 or +1, which way is x going?
+					// we need to check ydif for 0 because no guarantee from the conditions above.
+					int yintegral = ydif == 0 ? 0 : ydif / yabs; // -1/+1, which way is y going?
+					int decision = 2 * ydif + xdif;
 
-				canvas.TrySetValue(start, clr);
-				for (int x = start.X + xintegral, y = start.Y; x != end.X; x += xintegral) {
-					int change = decision > 0 ? 1 : 0;
-					y += (yintegral * change);
-					decision += 2 * (ydif - (xdif * change));
-					canvas.TrySetValue(new Point(x, y), clr);
+					canvas.TrySetValue(start, clr);
+					for (int x = start.X + xintegral, y = start.Y; x != end.X; x += xintegral) {
+						int change = decision > 0 ? 1 : 0;
+						y += (yintegral * change);
+						decision += 2 * (ydif - (xdif * change));
+						canvas.TrySetValue(new Point(x, y), clr);
+					}
 				}
 			}
 		}
@@ -290,23 +298,23 @@ namespace TALOREAL_NETCORE_API.Drawing {
 			if (xdif != 0 || ydif != 0) { // not at goal.
 				if (xabs > yabs) { // bigger run than rise
 					canvas.DrawHorizontalLine(start, end, clr);
-					return;
 				}
+				if (xabs <= yabs) {
+					// ydif can't be 0 in this context now because
+					// if it were we'd be at the goal or on a vertical line.
+					// therefore no divide by 0 potential.
+					int yintegral = ydif / yabs; // will be -1 or +1, which way is y going?
+					// we need to check xdif for 0 because no guarantee from the conditions above.
+					int xintegral = xdif == 0 ? 0 : xdif / xabs; // -1/+1, which way is x going?
+					int decision = 2 * xdif + ydif;
 
-				// ydif can't be 0 in this context now because
-				// if it were we'd be at the goal or on a vertical line.
-				// therefore no divide by 0 potential.
-				int yintegral = ydif / yabs; // will be -1 or +1, which way is y going?
-				// we need to check xdif for 0 because no guarantee from the conditions above.
-				int xintegral = xdif == 0 ? 0 : xdif / xabs; // -1/+1, which way is x going?
-				int decision = 2 * xdif + ydif;
-
-				canvas.TrySetValue(start, clr);
-				for (int x = start.X, y = start.Y + yintegral; y != end.Y; y += yintegral) {
-					int change = decision > 0 ? 1 : 0;
-					x += (xintegral * change);
-					decision += 2 * (xdif - (ydif * change));
-					canvas.TrySetValue(new Point(x, y), clr);
+					canvas.TrySetValue(start, clr);
+					for (int x = start.X, y = start.Y + yintegral; y != end.Y; y += yintegral) {
+						int change = decision > 0 ? 1 : 0;
+						x += (xintegral * change);
+						decision += 2 * (xdif - (ydif * change));
+						canvas.TrySetValue(new Point(x, y), clr);
+					}
 				}
 			}
 		}
@@ -362,8 +370,9 @@ namespace TALOREAL_NETCORE_API.Drawing {
 		/// <typeparam name="T">The type of element in the array.</typeparam>
 		/// <param name="arr">The rectangular array to measure.</param>
 		/// <returns>The array's first dimension as the width and its second as the height.</returns>
-		public static Size GetSize<T>(this T[,] arr) =>
-			new(arr.GetLength(0), arr.GetLength(1));
+		public static Size GetSize<T>(this T[,] arr) {
+			return new Size(arr.GetLength(0), arr.GetLength(1));
+		}
 
 		/// <summary>
 		/// Converts a 1D index into a 2D position, reading row by row.
@@ -384,26 +393,29 @@ namespace TALOREAL_NETCORE_API.Drawing {
 		/// <param name="pos">The 2D position to convert.</param>
 		/// <param name="bounds">The width and height of the 2D area.</param>
 		/// <returns>The index, or -1 if the position is outside the area.</returns>
-		public static int Get1D(this Point pos, Size bounds) =>
-			(pos.Y >= bounds.Height || pos.X >= bounds.Width || // too high? too far?
-			pos.Y < 0 || pos.X < 0) ? // too low? too close?
-				-1 : pos.Y * bounds.Width + pos.X;
+		public static int Get1D(this Point pos, Size bounds) {
+			return (pos.Y >= bounds.Height || pos.X >= bounds.Width || // too high? too far?
+				pos.Y < 0 || pos.X < 0) ? // too low? too close?
+					-1 : pos.Y * bounds.Width + pos.X;
+		}
 
 		/// <summary>
 		/// Converts a size into a point.
 		/// </summary>
 		/// <param name="size">The size to convert.</param>
 		/// <returns>A point with X as the width and Y as the height.</returns>
-		public static Point ToPoint(this Size size) =>
-			new(size.Width, size.Height);
+		public static Point ToPoint(this Size size) {
+			return new Point(size.Width, size.Height);
+		}
 
 		/// <summary>
 		/// Converts a point into a size.
 		/// </summary>
 		/// <param name="point">The point to convert.</param>
 		/// <returns>A size with the width as X and the height as Y.</returns>
-		public static Size ToSize(this Point point) =>
-			new(point.X, point.Y);
+		public static Size ToSize(this Point point) {
+			return new Size(point.X, point.Y);
+		}
 
 		/// <summary>
 		/// Reverses the byte order of a uint color, so ARGB becomes BGRA.
@@ -468,8 +480,9 @@ namespace TALOREAL_NETCORE_API.Drawing {
 		/// <param name="og">The original point.</param>
 		/// <param name="offset">The amount to add on each axis.</param>
 		/// <returns>The moved point.</returns>
-		public static Point Add(this Point og, Point offset) =>
-			new(og.X + offset.X, og.Y + offset.Y);
+		public static Point Add(this Point og, Point offset) {
+			return new Point(og.X + offset.X, og.Y + offset.Y);
+		}
 
 		/// <summary>
 		/// Subtracts an offset from a point.
@@ -477,8 +490,9 @@ namespace TALOREAL_NETCORE_API.Drawing {
 		/// <param name="og">The original point.</param>
 		/// <param name="offset">The amount to subtract on each axis.</param>
 		/// <returns>The moved point.</returns>
-		public static Point Minus(this Point og, Point offset) =>
-			new(og.X - offset.X, og.Y - offset.Y);
+		public static Point Minus(this Point og, Point offset) {
+			return new Point(og.X - offset.X, og.Y - offset.Y);
+		}
 
 		/// <summary>
 		/// Multiplies both axes of a point by a scalar.
@@ -486,8 +500,9 @@ namespace TALOREAL_NETCORE_API.Drawing {
 		/// <param name="og">The original point.</param>
 		/// <param name="scalar">The amount to multiply by.</param>
 		/// <returns>The scaled point, with any fraction cut off.</returns>
-		public static Point Multiply(this Point og, double scalar) =>
-			new((int)(og.X * scalar), (int)(og.Y * scalar));
+		public static Point Multiply(this Point og, double scalar) {
+			return new Point((int)(og.X * scalar), (int)(og.Y * scalar));
+		}
 
 		/// <summary>
 		/// Divides both axes of a point by a scalar.
@@ -495,8 +510,9 @@ namespace TALOREAL_NETCORE_API.Drawing {
 		/// <param name="og">The original point.</param>
 		/// <param name="scalar">The amount to divide by.</param>
 		/// <returns>The scaled point, with any fraction cut off.</returns>
-		public static Point Divide(this Point og, double scalar) =>
-			new((int)(og.X / scalar), (int)(og.Y / scalar));
+		public static Point Divide(this Point og, double scalar) {
+			return new Point((int)(og.X / scalar), (int)(og.Y / scalar));
+		}
 
 		#endregion
 
@@ -508,8 +524,9 @@ namespace TALOREAL_NETCORE_API.Drawing {
 		/// <param name="og">The original size.</param>
 		/// <param name="offset">The amount to add to the width and height.</param>
 		/// <returns>The larger size.</returns>
-		public static Size Add(this Size og, Size offset) =>
-			new(og.Width + offset.Width, og.Height + offset.Height);
+		public static Size Add(this Size og, Size offset) {
+			return new Size(og.Width + offset.Width, og.Height + offset.Height);
+		}
 
 		/// <summary>
 		/// Subtracts an offset from a size.
@@ -517,8 +534,9 @@ namespace TALOREAL_NETCORE_API.Drawing {
 		/// <param name="og">The original size.</param>
 		/// <param name="offset">The amount to subtract from the width and height.</param>
 		/// <returns>The smaller size.</returns>
-		public static Size Minus(this Size og, Size offset) =>
-			new(og.Width - offset.Width, og.Height - offset.Height);
+		public static Size Minus(this Size og, Size offset) {
+			return new Size(og.Width - offset.Width, og.Height - offset.Height);
+		}
 
 		/// <summary>
 		/// Multiplies the width and height of a size by a scalar.
@@ -526,8 +544,9 @@ namespace TALOREAL_NETCORE_API.Drawing {
 		/// <param name="og">The original size.</param>
 		/// <param name="scalar">The amount to multiply by.</param>
 		/// <returns>The scaled size, with any fraction cut off.</returns>
-		public static Size Multiply(this Size og, double scalar) =>
-			new((int)(og.Width * scalar), (int)(og.Height * scalar));
+		public static Size Multiply(this Size og, double scalar) {
+			return new Size((int)(og.Width * scalar), (int)(og.Height * scalar));
+		}
 
 		/// <summary>
 		/// Divides the width and height of a size by a scalar.
@@ -535,8 +554,9 @@ namespace TALOREAL_NETCORE_API.Drawing {
 		/// <param name="og">The original size.</param>
 		/// <param name="scalar">The amount to divide by.</param>
 		/// <returns>The scaled size, with any fraction cut off.</returns>
-		public static Size Divide(this Size og, double scalar) =>
-			new((int)(og.Width / scalar), (int)(og.Height / scalar));
+		public static Size Divide(this Size og, double scalar) {
+			return new Size((int)(og.Width / scalar), (int)(og.Height / scalar));
+		}
 
 		#endregion
 

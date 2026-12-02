@@ -19,10 +19,15 @@ namespace TALOREAL_NETCORE_API {
 		public const int MaxPulses = 15; // maximum number of heartbeats before refreshing the menu
 		public const int HoldGap = 200; // milliseconds; the same arrow arriving sooner is a held key, not a new press
 
-		private ConsoleKey lastArrow = ConsoleKey.NoName;
-		private int lastArrowTick = 0;
+		static readonly string[] QuitPhrases = { "exit", "quit", "continue", "break", "back" };
 
-		static readonly string[] QuitPhrases = ["exit", "quit", "continue", "break", "back"];
+
+		private ConsoleKey LastArrow = ConsoleKey.NoName;
+		private int LastArrowTick = 0;
+
+		private bool MenuOpen = false;
+
+		private readonly List<ConsoleMenuItem> Choices = new();
 
 
 		public bool ClearConsole { get; private set; } = clearOnRefresh;
@@ -30,7 +35,6 @@ namespace TALOREAL_NETCORE_API {
 		public bool Numbered { get; private set; } = numbered;
 		/// <summary>Whether Up from the first row goes to the last and Down from the last to the first. Off unless set; a menu of one or two rows never turns.</summary>
 		public bool Wraps { get; private set; } = false;
-		private bool MenuOpen = false;
 
 		public int Selected { get; private set; } = -1;
 
@@ -38,15 +42,6 @@ namespace TALOREAL_NETCORE_API {
 		public string PostChoiceText { get; private set; } = "";
 
 		public int ChoiceCount => Choices.Count;
-		private readonly List<ConsoleMenuItem> Choices = [];
-
-
-		public event Action<ConsoleSelectMenu>? OnMenuOpen;
-		public event Action<ConsoleSelectMenu>? OnDrawMenu;
-		public event Action<ConsoleSelectMenu>? OnChoicesDisplayed;
-		public event Action<ConsoleSelectMenu, int>? OnChoiceMade;
-		public event Action<ConsoleSelectMenu>? OnMenuClosed;
-
 
 		private int _ExitChoice = -1;
 		public int ExitChoice {
@@ -59,8 +54,17 @@ namespace TALOREAL_NETCORE_API {
 		private int _YOffset = 0;
 		public int YOffset {
 			get => _YOffset;
-			private set => _YOffset = Math.Clamp(value, 0, Console.WindowHeight - 1);
+			private set {
+				_YOffset = Math.Clamp(value, 0, Console.WindowHeight - 1);
+			}
 		}
+
+
+		public event Action<ConsoleSelectMenu>? OnMenuOpen;
+		public event Action<ConsoleSelectMenu>? OnDrawMenu;
+		public event Action<ConsoleSelectMenu>? OnChoicesDisplayed;
+		public event Action<ConsoleSelectMenu, int>? OnChoiceMade;
+		public event Action<ConsoleSelectMenu>? OnMenuClosed;
 
 
 		public ConsoleMenuItem this[int index] => Choices[index];
@@ -96,7 +100,7 @@ namespace TALOREAL_NETCORE_API {
 					if (ndx == ExitChoice) {
 						ExitChoice = -1; // reset exit choice if it was removed
 						// get the last choice that is a quit phrase
-						Choices.For((c, i) => {
+						Choices.For((ConsoleMenuItem c, int i) => {
 							if (QuitPhrases.Contains(c.Text.ToLower()) == true) {
 								ExitChoice = i; // set the quit phrase as the new exit choice
 							}
@@ -147,7 +151,7 @@ namespace TALOREAL_NETCORE_API {
 									// read as the same arrow arriving after a pause longer than a key repeat.
 									bool turns = Wraps == true && Choices.Count > 2;
 									int now = Environment.TickCount;
-									bool held = key.Key == lastArrow && now - lastArrowTick < HoldGap;
+									bool held = key.Key == LastArrow && now - LastArrowTick < HoldGap;
 									if (key.Key == ConsoleKey.UpArrow) {
 										if (turns == true && Selected == 0 && held == false) {
 											Selected = Choices.Count;
@@ -161,8 +165,8 @@ namespace TALOREAL_NETCORE_API {
 										Selected = Math.Min(Choices.Count - 1, Selected + 1);
 									}
 									if (key.Key == ConsoleKey.UpArrow || key.Key == ConsoleKey.DownArrow) {
-										lastArrow = key.Key;
-										lastArrowTick = now;
+										LastArrow = key.Key;
+										LastArrowTick = now;
 									}
 									if (key.Key != ConsoleKey.UpArrow && key.Key != ConsoleKey.DownArrow) {
 										Choices[Selected].ProcessKey(key);
@@ -211,7 +215,7 @@ namespace TALOREAL_NETCORE_API {
 			}
 
 			// Display the choices in the menu.
-			Choices.For((c, i) => DisplayMenuItem(c, i));
+			Choices.For((ConsoleMenuItem c, int i) => DisplayMenuItem(c, i));
 
 			// Display the bottom of the menu text.
 			if (string.IsNullOrEmpty(PostChoiceText) == false) {

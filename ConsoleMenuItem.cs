@@ -33,13 +33,18 @@ namespace TALOREAL_NETCORE_API {
 		public ConsoleColor BackColor { get; protected set; } = ConsoleColor.Black;
 		public Action OnSelect { get; protected set; } = () => { };
 
+
 		public event Action<ConsoleMenuItem?, ConsoleKeyInfo>? OnKeyPress;
+
 
 		public ConsoleMenuItem(string text) {
 			Text = text;
 		}
 
-		public virtual void ProcessKey(ConsoleKeyInfo key) => OnKeyPress?.Invoke(this, key);
+
+		public virtual void ProcessKey(ConsoleKeyInfo key) {
+			OnKeyPress?.Invoke(this, key);
+		}
 
 		public virtual ConsoleMenuItem SetColors(ConsoleColor textColor, ConsoleColor backColor) {
 			TextColor = textColor;

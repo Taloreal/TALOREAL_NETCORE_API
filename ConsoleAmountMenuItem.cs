@@ -16,8 +16,7 @@ namespace TALOREAL_NETCORE_API {
 		public int Value {
 			get => _Value;
 			set {
-				if (value > Maximum) { value = Maximum; }
-				if (value < Minimum) { value = Minimum; }
+				value = Math.Clamp(value, Minimum, Maximum);
 				_Value = value;
 			}
 		}

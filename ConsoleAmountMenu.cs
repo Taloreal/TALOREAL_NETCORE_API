@@ -11,27 +11,21 @@ namespace TALOREAL_NETCORE_API {
 	/// </summary>
 	public class ConsoleAmountMenu {
 
-		public int Selected { get; private set; } = 0;
-		public int MaxCombinedValue { get; private set; }
-
 		public string PreChoiceText = "";
 		public string PostChoiceText = "";
 
+		private readonly List<ConsoleAmountMenuItem> Items = new();
+
+
+		public int Selected { get; private set; } = 0;
+		public int MaxCombinedValue { get; private set; }
+
 		public int ItemCount => Items.Count;
-		private readonly List<ConsoleAmountMenuItem> Items = [];
-
-
-		public event Action<ConsoleAmountMenu>? OnDrawMenu;
-		public event Action<ConsoleAmountMenu>? OnChoicesDisplayed;
-		public event Action<ConsoleAmountMenu, int>? OnChoiceMade;
-		public event Action<ConsoleAmountMenu>? OnMenuClosed;
-
-
 
 		public int TotalValue {
 			get {
 				int count = 0;
-				Items.ForEach(i => count += i.Value);
+				Items.ForEach((ConsoleAmountMenuItem i) => count += i.Value);
 				return count;
 			}
 		}
@@ -39,10 +33,16 @@ namespace TALOREAL_NETCORE_API {
 		public int MaxTextLength {
 			get {
 				int length = 0;
-				Items.ForEach(i => length = Math.Max(length, i.Text.Length));
+				Items.ForEach((ConsoleAmountMenuItem i) => length = Math.Max(length, i.Text.Length));
 				return length;
 			}
 		}
+
+
+		public event Action<ConsoleAmountMenu>? OnDrawMenu;
+		public event Action<ConsoleAmountMenu>? OnChoicesDisplayed;
+		public event Action<ConsoleAmountMenu, int>? OnChoiceMade;
+		public event Action<ConsoleAmountMenu>? OnMenuClosed;
 
 
 		public ConsoleAmountMenu() {
@@ -59,9 +59,13 @@ namespace TALOREAL_NETCORE_API {
 		/// </summary>
 		/// <param name="index">The index of the item menu.</param>
 		/// <returns>The item menu at the provided index or null if out of bounds.</returns>
-		public ConsoleAmountMenuItem? this[int index] =>
-			index < 0 || index >= Items.Count ?
-				null : Items[index];
+		public ConsoleAmountMenuItem? this[int index] {
+			get {
+				return index < 0 || index >= Items.Count
+					? null
+					: Items[index];
+			}
+		}
 
 
 		/// <summary>
@@ -78,8 +82,8 @@ namespace TALOREAL_NETCORE_API {
 		/// <returns>Returns the assigned numerical values to each menu item.</returns>
 		public int[] GetValues() {
 			if (Items.Count >= 1) {
-				bool chosen = false,
-					ogVisible = Console.CursorVisible;
+				bool chosen = false;
+				bool ogVisible = Console.CursorVisible;
 				ConsoleKeyInfo key;
 				Console.CursorVisible = false;
 				while ((Selected != Items.Count) || chosen == false) {
@@ -131,7 +135,7 @@ namespace TALOREAL_NETCORE_API {
 				Console.CursorVisible = ogVisible;
 				OnMenuClosed?.Invoke(this);
 				int[] values = new int[Items.Count];
-				values.For(i => { values[i] = Items[i].Value; });
+				values.For((int i) => { values[i] = Items[i].Value; });
 				return values;
 			}
 			return Array.Empty<int>();
@@ -155,7 +159,7 @@ namespace TALOREAL_NETCORE_API {
 			if (PreChoiceText != "") {
 				Console.WriteLine(PreChoiceText);
 			}
-			Items.ForEach(i => {
+			Items.ForEach((ConsoleAmountMenuItem i) => {
 				DisplayMenuItem(i, ndx == Selected, padding);
 				ndx++;
 			});

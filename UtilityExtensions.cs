@@ -33,13 +33,13 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="arr">The array to get the items from.</param>
 		/// <returns>A traditionally typed T[] array with indexers.</returns>
 		public static T[] AsTypedArray<T>(this Array arr) {
-			List<T> asList = [];
+			List<T> asList = new();
 			foreach (object? item in arr) {
 				if (item is T t && item != null) {
 					asList.Add(t);
 				}
 			}
-			return [.. asList];
+			return asList.ToArray();
 		}
 
 		/// <summary>
@@ -82,7 +82,7 @@ namespace TALOREAL_NETCORE_API {
 						int pos = i + start;
 						objs.Add(arr[pos]);
 					}
-					return [.. objs];
+					return objs.ToArray();
 				}
 			}
 			string msg = "Start Position: " + start + "\r\n" +
@@ -141,20 +141,22 @@ namespace TALOREAL_NETCORE_API {
 		/// Backward = Prioritize the "back" of the array.</param>
 		/// <returns>The new, shrunk, array.</returns>
 		public static T[] ShrinkArray<T>(this T[] arr, int maxSize, ForLoopDirection shrinkDirection = ForLoopDirection.Forward) {
-			if (arr.Length <= maxSize) { return arr; }
-			T[] newArray = new T[maxSize];
-			int integral = shrinkDirection == ForLoopDirection.Forward ? 1 : -1;
-			int cpi = shrinkDirection == ForLoopDirection.Forward ? 0 : maxSize - 1;
+			if (arr.Length > maxSize) {
+				T[] newArray = new T[maxSize];
+				int integral = shrinkDirection == ForLoopDirection.Forward ? 1 : -1;
+				int cpi = shrinkDirection == ForLoopDirection.Forward ? 0 : maxSize - 1;
 
-			void copyElement(int ogi) {
-				if (cpi > -1 && cpi < newArray.Length) {
-					newArray[cpi] = arr[ogi];
-					cpi += integral;
+				void copyElement(int ogi) {
+					if (cpi > -1 && cpi < newArray.Length) {
+						newArray[cpi] = arr[ogi];
+						cpi += integral;
+					}
 				}
-			}
 
-			arr.For(copyElement, shrinkDirection);
-			return newArray;
+				arr.For(copyElement, shrinkDirection);
+				return newArray;
+			}
+			return arr;
 		}
 
 		/// <summary>
@@ -166,19 +168,20 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="growDirection">The direction in which to add the new elements.</param>
 		/// <returns>The new, bigger, array.</returns>
 		public static T[] GrowArray<T>(this T[] arr, int minSize, ForLoopDirection growDirection = ForLoopDirection.Forward) {
-			if (arr.Length >= minSize) { return arr; }
+			if (arr.Length < minSize) {
+				T[] newArray = new T[minSize];
+				int integral = growDirection == ForLoopDirection.Forward ? 1 : -1;
+				int cpi = growDirection == ForLoopDirection.Forward ? 0 : minSize - 1;
 
-			T[] newArray = new T[minSize];
-			int integral = growDirection == ForLoopDirection.Forward ? 1 : -1;
-			int cpi = growDirection == ForLoopDirection.Forward ? 0 : minSize - 1;
+				void copyElement(int ogi) {
+					newArray[cpi] = arr[ogi];
+					cpi += integral;
+				}
 
-			void copyElement(int ogi) {
-				newArray[cpi] = arr[ogi];
-				cpi += integral;
+				arr.For(copyElement, growDirection);
+				return newArray;
 			}
-
-			arr.For(copyElement, growDirection);
-			return newArray;
+			return arr;
 		}
 
 		/// <summary>
@@ -189,13 +192,15 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="other">The array to check against.</param>
 		/// <returns>True if all values are the same, otherwise false.</returns>
 		public static bool SameValues<T>(this T[] arr, T[] other) {
-			if (arr.Length != other.Length) { return false; }
-			for (int i = 0; i < arr.Length; i++) {
-				if (arr[i] == null && other[i] == null) { continue; }
-				if (arr[i] == null || other[i] == null) { return false; }
-				if (arr[i]!.Equals(other[i]) == false) { return false; }
+			bool same = arr.Length == other.Length;
+			for (int i = 0; i < arr.Length && same == true; i++) {
+				bool bothNull = arr[i] == null && other[i] == null;
+				bool oneNull = arr[i] == null || other[i] == null;
+				if (bothNull == false) {
+					same = oneNull == false && arr[i]!.Equals(other[i]) == true;
+				}
 			}
-			return true;
+			return same;
 		}
 
 		/// <summary>
@@ -241,8 +246,10 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="subset">The array of elements to check.</param>
 		/// <returns>True if all of subset is in the array.</returns>
 		public static bool ContainsArray<T>(this T?[] array, T?[] subset) {
-			if (array.Length < subset.Length) { return false; }
-			return subset.All(array.Contains);
+			if (array.Length >= subset.Length) {
+				return subset.All((T? item) => array.Contains(item));
+			}
+			return false;
 		}
 
 		/// <summary>
@@ -251,8 +258,9 @@ namespace TALOREAL_NETCORE_API {
 		/// <typeparam name="T">The type of elements in the array.</typeparam>
 		/// <param name="arr">The array to transform into a 1D array.</param>
 		/// <returns>The resulting 1D array.</returns>
-		public static T[] To1DArray<T>(this T[,] arr) =>
-			(T[])((Array2DMask<T>)(arr));
+		public static T[] To1DArray<T>(this T[,] arr) {
+			return (T[])((Array2DMask<T>)(arr));
+		}
 
 		/// <summary>
 		/// Takes a 1D array and turns it into a 2D (rectangular) array.
@@ -263,8 +271,9 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="width">The width of the 2D array.</param>
 		/// <param name="height">The height of the 2D array.</param>
 		/// <returns>The resulting 2D array.</returns>
-		public static T[,] To2DArray<T>(this T[] arr, int width, int height) =>
-			(T[,])((Array2DMask<T>)(arr, width, height));
+		public static T[,] To2DArray<T>(this T[] arr, int width, int height) {
+			return (T[,])((Array2DMask<T>)(arr, width, height));
+		}
 
 
 		/// <summary>
@@ -275,7 +284,7 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="position">The position at which to check.</param>
 		/// <returns>True if the position is within the array's bounds.</returns>
 		public static bool IsInBounds<T>(this T[,] array, Point position) {
-			var bounds = array.GetBounds();
+			Rectangle bounds = array.GetBounds();
 			return position.X >= bounds.X && position.X < bounds.X + bounds.Width &&
 				position.Y >= bounds.Y && position.Y < bounds.Y + bounds.Height;
 		}
@@ -287,7 +296,9 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="array">The array to access.</param>
 		/// <param name="position">The position at which to check.</param>
 		/// <returns>True if the position is within the array's bounds.</returns>
-		public static bool IsInBounds<T>(this T[] array, int position) => position >= 0 && position < array.Length;
+		public static bool IsInBounds<T>(this T[] array, int position) {
+			return position >= 0 && position < array.Length;
+		}
 
 		/// <summary>
 		/// Gets the lower and upper bounds of the array.
@@ -295,8 +306,9 @@ namespace TALOREAL_NETCORE_API {
 		/// <typeparam name="T">The type of elements in the array.</typeparam>
 		/// <param name="array">The array to access.</param>
 		/// <returns>((0, 0), (array.GetLength(0), array.GetLength(1)))</returns>
-		public static Rectangle GetBounds<T>(this T[,] array) =>
-			new(new Point(0, 0), new Size(array.GetLength(0), array.GetLength(1)));
+		public static Rectangle GetBounds<T>(this T[,] array) {
+			return new Rectangle(new Point(0, 0), new Size(array.GetLength(0), array.GetLength(1)));
+		}
 
 		/// <summary>
 		/// Gets the lower and upper bounds of the array.
@@ -304,7 +316,9 @@ namespace TALOREAL_NETCORE_API {
 		/// <typeparam name="T">The type of elements in the array.</typeparam>
 		/// <param name="array">The array to access.</param>
 		/// <returns>(0, array.Length)</returns>
-		public static (int min, int max) GetBounds<T>(this T[] array) => (0, array.Length);
+		public static (int min, int max) GetBounds<T>(this T[] array) {
+			return (0, array.Length);
+		}
 
 		/// <summary>
 		/// Tries to set the element at position to a new value.
@@ -315,7 +329,7 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="value">The new value to set in the array.</param>
 		/// <returns>True if the position's element was updated.</returns>
 		public static bool TrySetValue<T>(this T[,] array, Point position, T value) {
-			if (array.IsInBounds(position)) {
+			if (array.IsInBounds(position) == true) {
 				array[position.X, position.Y] = value;
 				return true;
 			}
@@ -331,7 +345,7 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="value">The new value to set in the array.</param>
 		/// <returns>True if the position's element was updated.</returns>
 		public static bool TrySetValue<T>(this T[] array, int position, T value) {
-			if (array.IsInBounds(position)) {
+			if (array.IsInBounds(position) == true) {
 				array[position] = value;
 				return true;
 			}
@@ -371,21 +385,25 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="strOps">Get rid of empty strings?</param>
 		/// <returns>The string split into an array of strings.</returns>
 		public static string[] SplitBy(this string toSplit, string delimiter, StringSplitOptions strOps = StringSplitOptions.None) {
-			if (toSplit.Length < delimiter.Length) { return [toSplit]; }
-			List<string> entries = [];
-			string working = "";
-			for (int i = 0; i < toSplit.Length; i++) {
-				working += toSplit[i];
-				if (working.EndsWith(delimiter)) {
-					entries.Add(working.Substring(0, working.Length - delimiter.Length));
-					working = "";
+			if (toSplit.Length >= delimiter.Length) {
+				List<string> entries = new();
+				string working = "";
+				for (int i = 0; i < toSplit.Length; i++) {
+					working += toSplit[i];
+					if (working.EndsWith(delimiter) == true) {
+						entries.Add(working.Substring(0, working.Length - delimiter.Length));
+						working = "";
+					}
 				}
+				if (working != "") {
+					entries.Add(working);
+				}
+				if (strOps == StringSplitOptions.RemoveEmptyEntries) {
+					entries.RemoveAll((string s) => string.IsNullOrEmpty(s));
+				}
+				return entries.ToArray();
 			}
-			if (working != "") { entries.Add(working); }
-			if (strOps == StringSplitOptions.RemoveEmptyEntries) {
-				entries.RemoveAll(s => string.IsNullOrEmpty(s));
-			}
-			return [.. entries];
+			return new string[] { toSplit };
 		}
 
 		/// <summary>
@@ -396,20 +414,24 @@ namespace TALOREAL_NETCORE_API {
 		/// <returns>Did the parsing work?</returns>
 		public static bool TryParseBool(string? str, out bool result) {
 			result = false;
+			bool parsed = false;
 
-			if (string.IsNullOrEmpty(str)) { return false; }
-			if (bool.TryParse(str, out result)) { return true; }
+			if (string.IsNullOrEmpty(str) == false) {
+				parsed = bool.TryParse(str, out result);
+				if (parsed == false) {
+					string comp = str.ToLower().Trim();
+					if (comp.Length <= 3) { // anything longer is too long for our additional checks.
+						string[] noResps = { "-", "0", "f", "n", "no" };
+						string[] yesResps = { "+", "1", "t", "y", "yes" };
 
-			string comp = str.ToLower().Trim();
-			if (comp.Length > 3) { return false; } // too long for our additional checks.
-
-			string[] noResps = ["-", "0", "f", "n", "no",];
-			string[] yesResps = ["+", "1", "t", "y", "yes",];
-
-			if (noResps.Any(resp => comp == resp)) { return true; }
-			if (yesResps.Any(resp => comp == resp)) { result = true; return true; }
-
-			return false;
+						bool isNo = noResps.Any((string resp) => comp == resp);
+						bool isYes = yesResps.Any((string resp) => comp == resp);
+						result = isNo == false && isYes == true;
+						parsed = isNo == true || isYes == true;
+					}
+				}
+			}
+			return parsed;
 		}
 
 		/// <summary>
@@ -595,11 +617,13 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="max">The excluded upper bounds.</param>
 		/// <returns>The random byte.</returns>
 		public static byte NextByte(this Random rand, byte min, byte max) {
-			if (min == max) { return min; }
-			if (min > max) {
-				(min, max) = (max, min);
+			if (min != max) {
+				if (min > max) {
+					(min, max) = (max, min);
+				}
+				return (byte)rand.Next(min, max);
 			}
-			return (byte)rand.Next(min, max);
+			return min;
 		}
 
 		/// <summary>
@@ -619,11 +643,13 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="max">The excluded upper bounds.</param>
 		/// <returns>The random short.</returns>
 		public static short NextShort(this Random rand, short min, short max) {
-			if (min == max) { return min; }
-			if (min > max) {
-				(min, max) = (max, min);
+			if (min != max) {
+				if (min > max) {
+					(min, max) = (max, min);
+				}
+				return (short)rand.Next(min, max);
 			}
-			return (short)rand.Next(min, max);
+			return min;
 		}
 
 		/// <summary>
@@ -754,13 +780,15 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="max">The excluded upper bounds.</param>
 		/// <returns>The random DateTime.</returns>
 		public static DateTime NextDateTime(this Random rand, DateTime min, DateTime max) {
-			if (min == max) { return min; }
-			if (min > max) {
-				(min, max) = (max, min);
+			if (min != max) {
+				if (min > max) {
+					(min, max) = (max, min);
+				}
+				TimeSpan span = max - min;
+				long val = rand.NextLong(0, span.Ticks);
+				return min.AddTicks(val);
 			}
-			TimeSpan span = max - min;
-			long val = rand.NextLong(0, span.Ticks);
-			return min.AddTicks(val);
+			return min;
 		}
 
 		#endregion
@@ -775,9 +803,9 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="condition">The condition which must be met.</param>
 		/// <returns>All of the 0 based indexs of elements which meet the predicate.</returns>
 		public static List<int> FindAllIndexes<T>(this List<T> list, Predicate<T> condition) {
-			List<int> ndxs = [];
+			List<int> ndxs = new();
 			for (int i = 0; i < list.Count; i++) {
-				if (condition(list[i])) {
+				if (condition(list[i]) == true) {
 					ndxs.Add(i);
 				}
 			}
@@ -818,7 +846,7 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="queue">The queue to add to.</param>
 		/// <param name="toAdd">The elements to add.</param>
 		public static void AddRange<T>(this Queue<T> queue, T[] toAdd) {
-			toAdd.ForEach(o => queue.Enqueue(o));
+			toAdd.ForEach((T o) => queue.Enqueue(o));
 		}
 
 		/// <summary>
@@ -828,7 +856,7 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="stack">The stack to add to.</param>
 		/// <param name="toAdd">The elements to add.</param>
 		public static void AddRange<T>(this Stack<T> stack, T[] toAdd) {
-			toAdd.ForEach(o => stack.Push(o));
+			toAdd.ForEach((T o) => stack.Push(o));
 		}
 
 		/// <summary>
@@ -844,10 +872,10 @@ namespace TALOREAL_NETCORE_API {
 			LinkedListSide side, LinkedListAddMode mode = LinkedListAddMode.AddInAssembledOrder) {
 
 			Action<int>
-				addfront = (ndx => span.AddFirst(toAdd[ndx])),
-				addback = (ndx => span.AddLast(toAdd[ndx]));
+				addFront = ((int ndx) => span.AddFirst(toAdd[ndx])),
+				addBack = ((int ndx) => span.AddLast(toAdd[ndx]));
 			bool frontSplice = side == LinkedListSide.Front && mode == LinkedListAddMode.Splice;
-			toAdd.For(side == LinkedListSide.Front ? addfront : addback, frontSplice == true ?
+			toAdd.For(side == LinkedListSide.Front ? addFront : addBack, frontSplice == true ?
 				ForLoopDirection.Backward : ForLoopDirection.Forward);
 		}
 
@@ -862,22 +890,22 @@ namespace TALOREAL_NETCORE_API {
 		/// <exception cref="IndexOutOfRangeException">Can't access members beyond the bounds of the linked list.</exception>
 		/// <exception cref="NullReferenceException">The returned node is null.</exception>
 		public static LinkedListNode<T> GetNodeAt<T>(this LinkedList<T> span, int index) {
-			if (span.Count == 0) {
-				throw new InvalidOperationException("ERROR: Can not get a node of an empty LinkedList.");
-			}
-			if (index < 0 || index >= span.Count) {
+			if (span.Count != 0) {
+				if (index >= 0 && index < span.Count) {
+					int ndx = 0;
+					LinkedListNode<T>? searchNode = span.First;
+					while (ndx != index) {
+						searchNode = searchNode?.Next;
+						ndx++;
+					}
+					if (searchNode != null) {
+						return searchNode;
+					}
+					throw new NullReferenceException("ERROR: Invalid node returned.");
+				}
 				throw new IndexOutOfRangeException("ERROR: Invalid index specified.");
 			}
-			int ndx = 0;
-			LinkedListNode<T>? searchNode = span.First;
-			while (ndx != index) {
-				searchNode = searchNode?.Next;
-				ndx++;
-			}
-			if (searchNode == null) {
-				throw new NullReferenceException("ERROR: Invalid node returned.");
-			}
-			return searchNode;
+			throw new InvalidOperationException("ERROR: Can not get a node of an empty LinkedList.");
 		}
 
 		/// <summary>
@@ -892,26 +920,23 @@ namespace TALOREAL_NETCORE_API {
 		/// <exception cref="IndexOutOfRangeException">Can't access members beyond the bounds of the linked list.</exception>
 		/// <exception cref="NullReferenceException">Attempted to go beyond the linked list.</exception>
 		public static T[] GetRange<T>(this LinkedList<T> span, int start, int count) {
-			if (span.Count == 0) {
-				throw new InvalidOperationException("ERROR: Can not get items of an empty LinkedList.");
-			}
-			if (start < 0 || (start + count) > span.Count) {
+			if (span.Count != 0) {
+				if (start >= 0 && (start + count) <= span.Count) {
+					int ndx = -1;
+					T[] result = new T[count];
+					LinkedListNode<T> searchNode = span.GetNodeAt(start);
+					while (ndx + 1 < count) {
+						ndx += 1;
+						result[ndx] = searchNode.Value;
+						if ((ndx + 1) < count) {
+							searchNode = searchNode.Next ?? throw new NullReferenceException("ERROR: Invalid node encountered.");
+						}
+					}
+					return result;
+				}
 				throw new IndexOutOfRangeException("ERROR: Invalid index range specified.");
 			}
-			int ndx = -1;
-			T[] result = new T[count];
-			LinkedListNode<T> searchNode = span.GetNodeAt(start);
-			while (ndx + 1 < count) {
-				ndx += 1;
-				result[ndx] = searchNode.Value;
-				if ((ndx + 1) < count) {
-					if (searchNode.Next == null) {
-						throw new NullReferenceException("ERROR: Invalid node encountered.");
-					}
-					searchNode = searchNode.Next;
-				}
-			}
-			return result;
+			throw new InvalidOperationException("ERROR: Can not get items of an empty LinkedList.");
 		}
 
 		/// <summary>
@@ -922,17 +947,18 @@ namespace TALOREAL_NETCORE_API {
 		/// <param name="conditional">The predicate to test each element against.</param>
 		public static void RemoveAll<T>(this LinkedList<T> span, Predicate<T> conditional) {
 			if (span.Count > 0 && span.First != null) {
-				LinkedListNode<T> searchNode = span.First;
+				LinkedListNode<T>? searchNode = span.First;
 				while (span.First != null && conditional(span.First.Value) == true) {
 					span.RemoveFirst();
 					searchNode = span.First;
 				}
-				if (searchNode == null) { return; } // nothing left in the list.
-				while (searchNode.Next != null) {
-					while (searchNode.Next != null && conditional(searchNode.Next.Value) == true) {
-						span.Remove(searchNode.Next);
+				if (searchNode != null) { // otherwise nothing is left in the list.
+					while (searchNode.Next != null) {
+						while (searchNode.Next != null && conditional(searchNode.Next.Value) == true) {
+							span.Remove(searchNode.Next);
+						}
+						searchNode = searchNode.Next ?? searchNode;
 					}
-					searchNode = searchNode.Next ?? searchNode;
 				}
 			}
 		}
@@ -940,20 +966,25 @@ namespace TALOREAL_NETCORE_API {
 
 		#region Math Extensions
 
-		public static float ToRadians(this float degrees) =>
-			(float)((double)degrees).ToRadians();
+		public static float ToRadians(this float degrees) {
+			return (float)((double)degrees).ToRadians();
+		}
 
-		public static float ToDegrees(this float radians) =>
-			(float)((double)radians).ToDegrees();
+		public static float ToDegrees(this float radians) {
+			return (float)((double)radians).ToDegrees();
+		}
 
-		public static double ToRadians(this double degrees) =>
-			degrees * (Math.PI / 180.0);
+		public static double ToRadians(this double degrees) {
+			return degrees * (Math.PI / 180.0);
+		}
 
-		public static double ToDegrees(this double radians) =>
-			radians * (180.0 / Math.PI);
+		public static double ToDegrees(this double radians) {
+			return radians * (180.0 / Math.PI);
+		}
 
-		public static float GetCrossProduct(this Vector2 v1, Vector2 v2) =>
-			v1.X * v2.Y - v1.Y * v2.X;
+		public static float GetCrossProduct(this Vector2 v1, Vector2 v2) {
+			return v1.X * v2.Y - v1.Y * v2.X;
+		}
 
 		public static float AngleBetween(this Vector2 v1, Vector2 v2) {
 			float dotProduct = Vector2.Dot(v1, v2);

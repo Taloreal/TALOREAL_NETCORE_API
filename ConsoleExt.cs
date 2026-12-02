@@ -41,78 +41,78 @@ namespace TALOREAL_NETCORE_API {
 		/// </summary>
 		private readonly static Dictionary<Type, Ranged> InsideOf = new() {
 
-			{ typeof(string), (o, min, max) => {
-				return IsType<int>([min, max]) == true && o.GetType() == typeof(string) ?
+			{ typeof(string), (object o, object min, object max) => {
+				return IsType<int>(new object[] { min, max }) == true && o.GetType() == typeof(string) ?
 					((string)o).Length >= (int)min && ((string)o).Length <= (int)max :
 					false;
 			} },
 
-			{ typeof(bool), (o, min, max) => {
-				return IsType<bool>([o]) == true ? true : false;
+			{ typeof(bool), (object o, object min, object max) => {
+				return IsType<bool>(new object[] { o }) == true ? true : false;
 			} },
 
-			{ typeof(byte), (o, min, max) => {
-				return IsType<byte>([o, min, max]) == true ?
+			{ typeof(byte), (object o, object min, object max) => {
+				return IsType<byte>(new object[] { o, min, max }) == true ?
 					(byte)o >= (byte)min && (byte)o <= (byte)max :
 					false;
 			} },
 
-			{ typeof(short), (o, min, max) => {
-				return IsType<short>([o, min, max]) == true ?
+			{ typeof(short), (object o, object min, object max) => {
+				return IsType<short>(new object[] { o, min, max }) == true ?
 					(short)o >= (short)min && (short)o <= (short)max :
 					false;
 			} },
 
-			{ typeof(int), (o, min, max) => {
-				return IsType<int>([o, min, max]) == true ?
+			{ typeof(int), (object o, object min, object max) => {
+				return IsType<int>(new object[] { o, min, max }) == true ?
 					(int)o >= (int)min && (int)o <= (int)max :
 					false;
 			} },
 
-			{ typeof(long), (o, min, max) => {
-				return IsType<long>([o, min, max]) == true ?
+			{ typeof(long), (object o, object min, object max) => {
+				return IsType<long>(new object[] { o, min, max }) == true ?
 					(long)o >= (long)min && (long)o <= (long)max :
 					false;
 			} },
 
-			{ typeof(double), (o, min, max) => {
-				return IsType<double>([o, min, max]) == true ?
+			{ typeof(double), (object o, object min, object max) => {
+				return IsType<double>(new object[] { o, min, max }) == true ?
 					(double)o >= (double)min && (double)o <= (double)max :
 					false;
 			} },
 
-			{ typeof(float), (o, min, max) => {
-				return IsType<float>([o, min, max]) == true ?
+			{ typeof(float), (object o, object min, object max) => {
+				return IsType<float>(new object[] { o, min, max }) == true ?
 					(float)o >= (float)min && (float)o <= (float)max :
 					false;
 			} },
 
-			{ typeof(sbyte), (o, min, max) => {
-				return IsType<sbyte>([o, min, max]) == true ?
+			{ typeof(sbyte), (object o, object min, object max) => {
+				return IsType<sbyte>(new object[] { o, min, max }) == true ?
 					(sbyte)o >= (sbyte)min && (sbyte)o <= (sbyte)max :
 					false;
 			} },
 
-			{ typeof(ushort), (o, min, max) => {
-				return IsType<ushort>([o, min, max]) == true ?
+			{ typeof(ushort), (object o, object min, object max) => {
+				return IsType<ushort>(new object[] { o, min, max }) == true ?
 					(ushort)o >= (ushort)min && (ushort)o <= (ushort)max :
 					false;
 			} },
 
-			{ typeof(uint), (o, min, max) => {
-				return IsType<uint>([o, min, max]) == true ?
+			{ typeof(uint), (object o, object min, object max) => {
+				return IsType<uint>(new object[] { o, min, max }) == true ?
 					(uint)o >= (uint)min && (uint)o <= (uint)max :
 					false;
 			} },
 
-			{ typeof(ulong), (o, min, max) => {
-				return IsType<ulong>([o, min, max]) == true ?
+			{ typeof(ulong), (object o, object min, object max) => {
+				return IsType<ulong>(new object[] { o, min, max }) == true ?
 					(ulong)o >= (ulong)min && (ulong)o <= (ulong)max :
 					false;
 			} },
 
-			{ typeof(DateTime), (o, min, max) => {
-				return IsType<DateTime>([o, min, max]) == true ?
+			{ typeof(DateTime), (object o, object min, object max) => {
+				return IsType<DateTime>(new object[] { o, min, max }) == true ?
 					(DateTime)o >= (DateTime)min && (DateTime)o <= (DateTime)max :
 					false;
 			} },
@@ -207,17 +207,18 @@ namespace TALOREAL_NETCORE_API {
 		}
 
 		/// <summary>True for a char that renders two columns wide in a monospace console (CJK script, fullwidth forms, Hangul) rather than one.</summary>
-		private static bool IsWideChar(char c) =>
-			(c >= 'ᄀ' && c <= 'ᇿ')   // Hangul Jamo
-			|| (c >= '⺀' && c <= '〾') // CJK radicals, symbols/punctuation (incl. 「」、。)
-			|| (c >= 'ぁ' && c <= '㏿') // Hiragana, Katakana, CJK compat
-			|| (c >= '㐀' && c <= '䶿') // CJK unified ideographs extension A
-			|| (c >= '一' && c <= '鿿') // CJK unified ideographs
-			|| (c >= 'ꥠ' && c <= '꥿') // Hangul Jamo extended-A
-			|| (c >= '가' && c <= '힣') // Hangul syllables
-			|| (c >= '豈' && c <= '﫿') // CJK compatibility ideographs
-			|| (c >= '＀' && c <= '｠') // fullwidth forms
-			|| (c >= '￠' && c <= '￦'); // fullwidth signs
+		private static bool IsWideChar(char c) {
+			return (c >= 'ᄀ' && c <= 'ᇿ')   // Hangul Jamo
+				|| (c >= '⺀' && c <= '〾') // CJK radicals, symbols/punctuation (incl. 「」、。)
+				|| (c >= 'ぁ' && c <= '㏿') // Hiragana, Katakana, CJK compat
+				|| (c >= '㐀' && c <= '䶿') // CJK unified ideographs extension A
+				|| (c >= '一' && c <= '鿿') // CJK unified ideographs
+				|| (c >= 'ꥠ' && c <= '꥿') // Hangul Jamo extended-A
+				|| (c >= '가' && c <= '힣') // Hangul syllables
+				|| (c >= '豈' && c <= '﫿') // CJK compatibility ideographs
+				|| (c >= '＀' && c <= '｠') // fullwidth forms
+				|| (c >= '￠' && c <= '￦'); // fullwidth signs
+		}
 
 		/// <summary>
 		/// Writes a prompt to the screen either with a new line or not.
@@ -282,14 +283,14 @@ namespace TALOREAL_NETCORE_API {
 			bool notRanged = min == max;
 			Console.Write(prompt);
 			bool isInt = int.TryParse(Console.ReadLine(), out int input);
-			bool inRange = notRanged || (input >= min && input <= max);
+			bool inRange = notRanged == true || (input >= min && input <= max);
 			while (isInt == false || inRange == false) {
 				string add = notRanged == true ? "." : " " + min + " to " + max + ".";
 				string err = "ERROR: Must enter a number" + add;
 				Console.WriteLine(err);
 				Console.Write(prompt);
 				isInt = int.TryParse(Console.ReadLine(), out input);
-				inRange = notRanged || (input >= min && input <= max);
+				inRange = notRanged == true || (input >= min && input <= max);
 			}
 			return input;
 		}
